@@ -237,10 +237,10 @@ void insira_data(Evento *cadastrar){
 
 }
 
-void insira_hora_inicio_fim(Evento *cadastrar){
+void insira_hora_inicio(Evento *cadastrar){
     
     bool deu_certo = false;
-    // LOOP inserir horario de inicio
+    
     do{
 
         int hora_inicio, minuto_inicio;
@@ -270,10 +270,11 @@ void insira_hora_inicio_fim(Evento *cadastrar){
         deu_certo = true;
 
     }while(!deu_certo);
+}
 
-    deu_certo = false;
+void insira_hora_fim(Evento *cadastrar){
+    bool deu_certo = false;
 
-    // LOOP inserir horario de fim
     do{
 
         int hora_fim, minuto_fim;
@@ -303,10 +304,9 @@ void insira_hora_inicio_fim(Evento *cadastrar){
         deu_certo = true;
 
     }while(!deu_certo);
-
 }
 
-void insira_descricao_local(Evento *cadastrar){
+void insira_descricao(Evento *cadastrar){
 
     bool deu_certo = false;
 
@@ -338,8 +338,10 @@ void insira_descricao_local(Evento *cadastrar){
         deu_certo = true;
 
     }while(!deu_certo);
+}
 
-    deu_certo = false;
+void insira_local(Evento *cadastrar){
+    bool deu_certo = false;
 
     do{
 
@@ -381,9 +383,13 @@ void add_evento(Evento **listaEventos, int *qtdEventos){
 
     insira_data(&cadastrar);
     
-    insira_hora_inicio_fim(&cadastrar);
+    insira_hora_inicio(&cadastrar);
 
-    insira_descricao_local(&cadastrar);
+    insira_hora_fim(&cadastrar);
+
+    insira_descricao(&cadastrar);
+
+    insira_local(&cadastrar);
 
     //Verificar conflito
     Evento *a = realloc(*listaEventos, sizeof(Evento) * (*qtdEventos + 1));
@@ -416,6 +422,7 @@ void add_evento(Evento **listaEventos, int *qtdEventos){
             (*qtdEventos)++;
         }   
     }
+
 }
 
 //2. Mostra todos os eventos já adicionados
@@ -469,16 +476,13 @@ void busca_descricao(Evento *listaEventos, int qtdEventos){
     char busca_min[TAM];
     int referencia = 0;
 
-    printf("\nInsira uma descrição: ");
-    if(fgets(descricao, TAM, stdin) != NULL){
-        descricao[strcspn(descricao, "\n")] = '\0';
-    }else{
-        descricao[0] = '\0';
-    }
+    Evento busca;
 
-    int tam_busca = (int)strlen(descricao);
+    insira_descricao(&busca); 
+
+    int tam_busca = (int)strlen(busca.descricao);
     for(int k = 0; k < tam_busca; k++){
-        busca_min[k] = (char)tolower((unsigned char)descricao[k]);
+        busca_min[k] = (char)tolower((unsigned char)busca.descricao[k]);
     }
     busca_min[tam_busca] = '\0';
 
@@ -517,18 +521,14 @@ void remover_eventos(Evento **listaEventos, int *qtdEventos){
 
     Evento busca;
     
-    bool existe = false;
     int salva_indice = 0;
+    int hora, minuto;
 
-    printf("\nInsira uma data (DD MM AAAA): ");
-    scanf("%d %d %d", &busca.data.dia, &busca.data.mes, &busca.data.ano);
-
-    limpar_buffer();
-
-    printf("\nInsira um horario (HH MM): ");
-    scanf("%d %d", &busca.inicio.hora, &busca.inicio.minuto);
+    bool existe = false;
     
-    limpar_buffer();
+    insira_data(&busca);
+
+    insira_hora_inicio(&busca);
 
     for(int i = 0; i < *qtdEventos; i++){
         if(compara_todos((*listaEventos)[i], busca) == 1){
@@ -560,7 +560,7 @@ void remover_eventos(Evento **listaEventos, int *qtdEventos){
     }
 
     printf("\n" VERDE "Evento removido com sucesso!" RESET "\n");
-
+    
 }
 
 int main(){
@@ -582,12 +582,12 @@ int main(){
     arquivo = fopen(endereco_do_arquivo , "r");
 
     if(arquivo == NULL){
-        printf("\n" AMARELO "" RESET);
+        printf("\n" VERMELHO "Erro ao abrir o arquivo da sua agenda!" RESET "\n");
         return 0;
     }
 
     if(fscanf(arquivo, "Quantidade de eventos: %d", &qtdEventos) != 1 ){
-        printf("\n" AMARELO "" RESET);
+        printf("\n" VERMELHO "Erro ao ler os dados salvos da agenda!" RESET "\n");
         return 0;
     }
 
@@ -681,7 +681,8 @@ int main(){
                     fprintf(arquivo, "Descrição: %s\n", listaEventos[i].descricao);
                     fprintf(arquivo, "Local: %s\n", listaEventos[i].local);
                 }
-                printf("\n" NEGRITO_BRANCO "Obrigado por usar o sistema! Volte sempre" RESET "\n\n");
+
+                printf("\n" NEGRITO_BRANCO "Agenda salva! Obrigado por usar o sistema e até a próxima!" RESET "\n\n");
                 free(listaEventos);
                 fclose(arquivo);
                 return 0;

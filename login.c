@@ -314,14 +314,6 @@ char *usuario(void){
             case 1:
                 if(existe_usuarios(qtdUsuarios)){
                     valida_login = login_usuario(usuarios, qtdUsuarios, retorna_caminho);
-                
-                    if(!valida_login){
-                        enter();
-                        break;
-                    }
-
-                    enter();
-                    break;
                 }
                 
                 enter();
@@ -329,11 +321,6 @@ char *usuario(void){
 
             case 2:
                 valida_login = cadastra_usuario(&usuarios, &qtdUsuarios, retorna_caminho);
-
-                if(!valida_login){
-                    enter();
-                    break;
-                }
 
                 enter();
                 break;
