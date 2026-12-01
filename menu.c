@@ -121,7 +121,7 @@ void enter(){
     limpar_buffer();
 }
 
-bool exite_evento(int qtdEventos){
+bool existe_evento(int qtdEventos){
     if(qtdEventos == 0){
         printf("\n" VERMELHO "Você precisa criar um novo evento!" RESET "\n");
         return false;
@@ -130,20 +130,59 @@ bool exite_evento(int qtdEventos){
     return true;
 }
 
-void imprimir_descricao_destacada(Evento *listaEventos, int i, char *busca) {
-    int tam_desc = (int)strlen(listaEventos[i].descricao);
-    char alvo = (char)tolower((unsigned char)*busca);
+void imprimir_descricao_destacada(Evento *listaEventos, int i, const char *busca) {
+    const char *desc = listaEventos[i].descricao;
+    size_t tam_desc = strlen(desc);
+    size_t tam_busca = strlen(busca);
+
+    char *desc_min = malloc(tam_desc + 1);
+    char *busca_min = malloc(tam_busca + 1);
+    if (desc_min == NULL || busca_min == NULL) {
+        free(desc_min);
+        free(busca_min);
+        printf("Descrição: %s\n", desc);
+        return;
+    }
+
+    for (size_t k = 0; k < tam_desc; k++) {
+        desc_min[k] = (char)tolower((unsigned char)desc[k]);
+    }
+    desc_min[tam_desc] = '\0';
+
+    for (size_t k = 0; k < tam_busca; k++) {
+        busca_min[k] = (char)tolower((unsigned char)busca[k]);
+    }
+    busca_min[tam_busca] = '\0';
 
     printf("Descrição: ");
-    for (char *p = listaEventos[i].descricao; p < listaEventos[i].descricao + tam_desc; p++) {
-        char atual = (char)tolower((unsigned char)*p);
-        if (atual == alvo) {
-            printf(VERDE "%c" RESET, *p);
-        } else {
-            printf("%c", *p);
-        }
+
+    if (tam_busca == 0) {
+        printf("%s\n", desc);
+        free(desc_min);
+        free(busca_min);
+        return;
     }
+
+    size_t idx = 0;
+    while (idx < tam_desc) {
+        const char *achou = strstr(desc_min + idx, busca_min);
+        if (achou == NULL) {
+            printf("%s", desc + idx);
+            break;
+        }
+
+        size_t pos = (size_t)(achou - desc_min);
+        if (pos > idx) {
+            printf("%.*s", (int)(pos - idx), desc + idx);
+        }
+
+        printf(VERDE "%.*s" RESET, (int)tam_busca, desc + pos);
+        idx = pos + tam_busca;
+    }
+
     printf("\n");
+    free(desc_min);
+    free(busca_min);
 }
 
 //Retorna 0 se evento1 for anterior ao evento2, 1 se evento1 for no mesmo dia/mes/ano do evento2, 2 se evento1 for posterior ao evento2
@@ -292,7 +331,7 @@ void insira_hora_fim(Evento *cadastrar){
 
         int hora_fim, minuto_fim;
 
-        printf("\nInsira o harario de fim (HH MM): ");
+        printf("\nInsira o harário de fim (HH MM): ");
         if(scanf("%d %d", &hora_fim, &minuto_fim) != 2){
             limpar_buffer();
             printf("\n" AMARELO "Ops! Digite apenas números para o horário de fim!" RESET "\n");
@@ -490,7 +529,6 @@ void busca_data(Evento *listaEventos, int qtdEventos){
 
 //4. Busca eventos a partir de uma descrição
 void busca_descricao(Evento *listaEventos, int qtdEventos){
-    char descricao[TAM];
     char busca_min[TAM];
     int referencia = 0;
 
@@ -523,7 +561,7 @@ void busca_descricao(Evento *listaEventos, int qtdEventos){
                 listaEventos[i].data.dia, listaEventos[i].data.mes, listaEventos[i].data.ano,
                 listaEventos[i].inicio.hora, listaEventos[i].inicio.minuto,
                 listaEventos[i].fim.hora, listaEventos[i].fim.minuto);
-            imprimir_descricao_destacada(listaEventos, i, descricao);
+            imprimir_descricao_destacada(listaEventos, i, busca.descricao);
             printf("Local: %s\n", listaEventos[i].local);
         }
     }
@@ -540,7 +578,6 @@ void remover_eventos(Evento **listaEventos, int *qtdEventos){
     Evento busca;
     
     int salva_indice = 0;
-    int hora, minuto;
 
     bool existe = false;
     
@@ -557,7 +594,7 @@ void remover_eventos(Evento **listaEventos, int *qtdEventos){
     }
     
     if(!existe){
-        printf("\n" AMARELO "Deculpa, mas a data ou hora de inicio informada não existe dentro da AGENDA!" RESET "\n");
+        printf("\n" AMARELO "Desculpa, mas a data ou hora de inicio informada não existe dentro da AGENDA!" RESET "\n");
         return;
     }
 
@@ -566,12 +603,7 @@ void remover_eventos(Evento **listaEventos, int *qtdEventos){
     }
 
     (*qtdEventos)--;
-    if(*qtdEventos == 0){
-        free(*listaEventos);
-        *listaEventos = NULL;
-        return;
-    }
-
+     
     Evento *temp  = realloc(*listaEventos, sizeof(Evento) * (*qtdEventos));
     if(temp != NULL){
         *listaEventos = temp;
@@ -582,43 +614,53 @@ void remover_eventos(Evento **listaEventos, int *qtdEventos){
 }
 
 int main(){
-    
+
     // Compatibilidade dos caracteres especiais
     #ifdef _WIN32
         SetConsoleOutputCP(CP_UTF8);
     #endif
-    
+
     Evento *listaEventos = NULL;
 
     int opcao;
     int qtdEventos = 0;
 
     bool erro = false;
-        
+
     char *endereco_do_arquivo = usuario();
+    if(endereco_do_arquivo == NULL){
+        return 0;
+    }
 
     arquivo = fopen(endereco_do_arquivo , "r");
 
     if(arquivo == NULL){
         printf("\n" VERMELHO "Erro ao abrir o arquivo da sua agenda!" RESET "\n");
+        free(endereco_do_arquivo);
         return 0;
     }
 
     if(fscanf(arquivo, "Quantidade de eventos: %d", &qtdEventos) != 1 ){
         printf("\n" VERMELHO "Erro ao ler os dados salvos da agenda!" RESET "\n");
+        fclose(arquivo);
+        free(endereco_do_arquivo);
         return 0;
     }
 
     int ch;
     while ((ch = fgetc(arquivo)) != '\n' && ch != EOF);
 
-    Evento *temp = realloc(listaEventos, sizeof(Evento) * (qtdEventos));
-    if(temp != NULL){
-        listaEventos = temp;
-    }
-
-    for(int i = 0; i < qtdEventos; i++){
-        le_arquivo(arquivo, &listaEventos[i]);
+    if(qtdEventos >= 0){
+        Evento *temp = realloc(listaEventos, sizeof(Evento) * (qtdEventos));
+        if(temp != NULL){
+            listaEventos = temp;
+            for(int i = 0; i < qtdEventos; i++){
+                le_arquivo(arquivo, &listaEventos[i]);
+            }
+        }
+    }else{
+         printf("\n" VERMELHO "Erro" RESET "\n");
+         return 0;
     }
 
     fclose(arquivo);
@@ -656,35 +698,35 @@ int main(){
                 add_evento(&listaEventos, &qtdEventos);
                 enter();
                 break;
-            
+
             case 2:
-                if(exite_evento(qtdEventos)){
+                if(existe_evento(qtdEventos)){
                     mostrar_todos_eventos(listaEventos, qtdEventos);
                 }
                 enter();
                 break;
-            
+
             case 3:
-                if(exite_evento(qtdEventos)){
+                if(existe_evento(qtdEventos)){
                     busca_data(listaEventos, qtdEventos);
                 }
                 enter();
                 break;
-            
+
             case 4:
-                if(exite_evento(qtdEventos)){
+                if(existe_evento(qtdEventos)){
                     busca_descricao(listaEventos, qtdEventos);
                 }
                 enter();
                 break;
-            
+
             case 5:
-                if(exite_evento(qtdEventos)){
+                if(existe_evento(qtdEventos)){
                     remover_eventos(&listaEventos, &qtdEventos);
                 }
                 enter();
                 break;
-            
+
             case 6:
                 arquivo = fopen(endereco_do_arquivo, "w");
                 if (arquivo == NULL) {
@@ -694,7 +736,7 @@ int main(){
 
                 fprintf(arquivo, "Quantidade de eventos: %d\n", qtdEventos);
                 for(int i = 0; i < qtdEventos; i++){
-                    fprintf(arquivo, "Data: %d/%d/%d\n", listaEventos[i].data.dia, listaEventos[i].data.mes, listaEventos[i].data.ano);    
+                    fprintf(arquivo, "Data: %d/%d/%d\n", listaEventos[i].data.dia, listaEventos[i].data.mes, listaEventos[i].data.ano);
                     fprintf(arquivo, "Horario de inicio e fim: %d:%d - %d:%d\n", listaEventos[i].inicio.hora, listaEventos[i].inicio.minuto, listaEventos[i].fim.hora, listaEventos[i].fim.minuto);
                     fprintf(arquivo, "Descrição: %s\n", listaEventos[i].descricao);
                     fprintf(arquivo, "Local: %s\n", listaEventos[i].local);
@@ -702,6 +744,7 @@ int main(){
 
                 printf("\n" NEGRITO_BRANCO "Agenda salva! Obrigado por usar o sistema e até a próxima!" RESET "\n\n");
                 free(listaEventos);
+                free(endereco_do_arquivo);
                 fclose(arquivo);
                 return 0;
             default:
