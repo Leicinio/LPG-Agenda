@@ -667,6 +667,7 @@ int main(){
 
     do{
 
+        printf("\033[H\033[2J");
         printf("\n\n");
         printf("╔══════════════════════════════════════════════════╗\n");
         printf("║" NEGRITO_BRANCO "                 AGENDA PESSOAL                   " RESET "║\n");

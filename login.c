@@ -287,7 +287,7 @@ char *usuario(void){
     }
 
     do{
-        printf("\033[H\33[2J");
+        printf("\033[H\033[2J");
 
         printf("\n\n");
         printf("╔══════════════════════════════════════╗\n");
