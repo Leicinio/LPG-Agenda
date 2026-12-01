@@ -195,6 +195,19 @@ int compara_data(Evento evento1, Evento evento2){
     return 1;
 }
 
+bool eventos_conflitam(Evento evento1, Evento evento2){
+    if(compara_data(evento1, evento2) != 1){
+        return false;
+    }
+
+    int inicio1 = evento1.inicio.hora * 60 + evento1.inicio.minuto;
+    int fim1 = evento1.fim.hora * 60 + evento1.fim.minuto;
+    int inicio2 = evento2.inicio.hora * 60 + evento2.inicio.minuto;
+    int fim2 = evento2.fim.hora * 60 + evento2.fim.minuto;
+
+    return inicio1 < fim2 && fim1 > inicio2;
+}
+
 void insira_data(Evento *cadastrar){
 
     bool deu_certo = false;
@@ -298,6 +311,12 @@ void insira_hora_fim(Evento *cadastrar){
             continue;
         }
 
+        if(hora_fim * 60 + minuto_fim <=
+           cadastrar->inicio.hora * 60 + cadastrar->inicio.minuto){
+            printf("\n" AMARELO "Ops! O horário de fim deve ser depois do horário de início. Tente novamente!" RESET "\n");
+            continue;
+        }
+
         cadastrar->fim.hora = hora_fim;
         cadastrar->fim.minuto = minuto_fim;
 
@@ -377,51 +396,50 @@ void insira_local(Evento *cadastrar){
 // ---------- Opções do menu ----------
 
 
-// 1. (alternativa, avaliar melhor opcao depois)
+// 1. Adicionar evento
 void add_evento(Evento **listaEventos, int *qtdEventos){
-    Evento cadastrar;
+    Evento novo;
 
-    insira_data(&cadastrar);
+    insira_descricao(&novo);
+
+    insira_local(&novo);
+
+    insira_data(&novo);
     
-    insira_hora_inicio(&cadastrar);
+    insira_hora_inicio(&novo);
 
-    insira_hora_fim(&cadastrar);
+    insira_hora_fim(&novo);
 
-    insira_descricao(&cadastrar);
+    int posicao = *qtdEventos;
+    for(int i = 0; i < *qtdEventos; i++){
+        if(eventos_conflitam(novo, (*listaEventos)[i])){
+            printf("\n" VERMELHO "Ops! Já existe um evento em %02d/%02d/%04d  %02d:%02d a %02d:%02d. Nada foi registrado." RESET "\n",
+                (*listaEventos)[i].data.dia, (*listaEventos)[i].data.mes, (*listaEventos)[i].data.ano,
+                (*listaEventos)[i].inicio.hora, (*listaEventos)[i].inicio.minuto,
+                (*listaEventos)[i].fim.hora, (*listaEventos)[i].fim.minuto);
+            return;
+        }
 
-    insira_local(&cadastrar);
+        if(compara_todos((*listaEventos)[i], novo) == 2){
+            //Esse é o index onde será adicionado o evento, pois é o de momento imediatamente posterior.
+            posicao = i;
+            break;
+        }
+    }
 
-    //Verificar conflito
     Evento *a = realloc(*listaEventos, sizeof(Evento) * (*qtdEventos + 1));
     if(a == NULL){
         printf("\n" VERMELHO "Erro de memória! Nada foi registrado." RESET "\n");
         return;
-    }else{
-
-        *listaEventos = a;
-        bool adicionou = false;
-
-        for(int i = 0; i < *qtdEventos; i++){
-            if(compara_todos((*listaEventos)[i], cadastrar) == 1){
-                printf("\n" VERMELHO "Ops! Encontramos um conflitos entre datas ou horarios" RESET "\n");
-
-            }else if(compara_todos((*listaEventos)[i], cadastrar) == 2){
-                for(int j = *qtdEventos - 1; j >= i; j--){
-                    (*listaEventos)[j+1] = (*listaEventos)[j];
-                }
-                (*listaEventos)[i] = cadastrar;
-                (*qtdEventos)++;
-                adicionou = true;
-                printf("\n" VERDE "Evento adicionado com sucesso!" RESET "\n");
-                break;
-            }
-        }
-        if(!adicionou){
-            printf("\n" VERDE "Evento adicionado com sucesso!" RESET "\n");
-            (*listaEventos)[(*qtdEventos)] = cadastrar;
-            (*qtdEventos)++;
-        }   
     }
+
+    *listaEventos = a;
+    for(int j = *qtdEventos; j > posicao; j--){
+        (*listaEventos)[j] = (*listaEventos)[j - 1];
+    }
+    (*listaEventos)[posicao] = novo;
+    (*qtdEventos)++;
+    printf("\n" VERDE "Evento adicionado com sucesso!" RESET "\n");
 
 }
 
